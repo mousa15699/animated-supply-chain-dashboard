@@ -108,6 +108,7 @@ const STATUS_COLORS = {
   "In Transit": "#38bdf8",
   Delayed: "#f97316",
 };
+const PRODUCT_COLORS = ["#38bdf8", "#22c55e", "#a78bfa", "#f97316", "#facc15"];
 
 const STATUS_NAMES = ["Delivered", "In Transit", "Delayed"];
 
@@ -322,11 +323,11 @@ function useCountUp(target, duration = 900) {
   return value;
 }
 
-function KpiCard({ label, value, formatter, tone }) {
+function KpiCard({ label, value, formatter, tone, trend, helper }) {
   const animatedValue = useCountUp(value);
 
   return (
-    <div className="rounded-lg border border-slate-800 bg-slate-900/80 p-5 shadow-xl shadow-black/10">
+    <div className="group rounded-lg border border-slate-800/80 bg-slate-900/80 p-5 shadow-xl shadow-black/10 transition duration-300 hover:-translate-y-0.5 hover:border-slate-700 hover:bg-slate-900">
       <div className="flex items-start justify-between gap-4">
         <div>
           <p className="text-sm font-medium text-slate-400">{label}</p>
@@ -334,17 +335,24 @@ function KpiCard({ label, value, formatter, tone }) {
             {formatter(animatedValue)}
           </p>
         </div>
-        <span className={`h-2.5 w-2.5 rounded-full ${tone}`} />
+        <span className={`h-2.5 w-2.5 rounded-full shadow-lg ${tone}`} />
+      </div>
+      <div className="mt-5 flex items-center justify-between border-t border-slate-800 pt-3 text-xs">
+        <span className="font-medium text-emerald-300">{trend}</span>
+        <span className="text-slate-500">{helper}</span>
       </div>
     </div>
   );
 }
 
-function ChartPanel({ title, children, className = "" }) {
+function ChartPanel({ title, subtitle, children, className = "" }) {
   return (
-    <section className={`rounded-lg border border-slate-800 bg-slate-900/75 p-5 shadow-xl shadow-black/10 ${className}`}>
-      <h2 className="text-base font-semibold tracking-normal text-slate-100">{title}</h2>
-      <div className="mt-5 h-80">{children}</div>
+    <section className={`rounded-lg border border-slate-800/80 bg-slate-900/80 p-5 shadow-xl shadow-black/10 ${className}`}>
+      <div className="flex flex-col gap-1 sm:flex-row sm:items-end sm:justify-between">
+        <h2 className="text-base font-semibold tracking-normal text-slate-100">{title}</h2>
+        {subtitle && <p className="text-sm text-slate-500">{subtitle}</p>}
+      </div>
+      <div className="mt-5 h-[22rem]">{children}</div>
     </section>
   );
 }
@@ -425,14 +433,18 @@ export default function SupplyChainKpiDashboard() {
   );
 
   return (
-    <main className="min-h-screen bg-slate-950 px-4 py-6 text-slate-100 sm:px-6 lg:px-8">
+    <main className="min-h-screen bg-[#070b14] px-4 py-6 text-slate-100 sm:px-6 lg:px-8">
       <div className="mx-auto max-w-7xl">
-        <header className="flex flex-col gap-4 border-b border-slate-800 pb-6 md:flex-row md:items-end md:justify-between">
+        <header className="rounded-lg border border-slate-800/80 bg-slate-950/70 p-5 shadow-2xl shadow-black/20 md:p-6">
+          <div className="flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
           <div>
             <p className="text-sm font-medium uppercase tracking-[0.18em] text-cyan-300">Supply Chain Control Tower</p>
             <h1 className="mt-3 text-3xl font-semibold tracking-normal text-white md:text-4xl">
-              KPI Dashboard
+              Supply Chain KPI Dashboard
             </h1>
+            <p className="mt-3 max-w-2xl text-sm leading-6 text-slate-400">
+              Monitor fulfillment health, shipment volume, product movement, and status risk across regions.
+            </p>
             {(importMeta.fileName || importMeta.error) && (
               <p className={`mt-3 text-sm ${importMeta.error ? "text-orange-300" : "text-emerald-300"}`}>
                 {importMeta.error || `Imported: ${importMeta.fileName}`}
@@ -440,9 +452,9 @@ export default function SupplyChainKpiDashboard() {
             )}
           </div>
 
-          <div className="flex w-full flex-col gap-3 md:w-auto md:items-end">
+          <div className="flex w-full flex-col gap-3 lg:w-auto lg:items-end">
             <div className="flex w-full flex-col gap-3 sm:flex-row md:justify-end">
-              <label className="inline-flex cursor-pointer items-center justify-center rounded-lg border border-cyan-400/40 bg-cyan-400/10 px-4 py-2.5 text-sm font-semibold text-cyan-100 transition hover:bg-cyan-400/20">
+              <label className="inline-flex cursor-pointer items-center justify-center rounded-lg border border-cyan-400/40 bg-cyan-400/10 px-4 py-2.5 text-sm font-semibold text-cyan-100 shadow-lg shadow-cyan-950/20 transition hover:bg-cyan-400/20">
                 Import CSV / JSON
                 <input type="file" accept=".csv,.json,application/json,text/csv" onChange={handleImport} className="sr-only" />
               </label>
@@ -481,19 +493,20 @@ export default function SupplyChainKpiDashboard() {
               </select>
             </label>
           </div>
+          </div>
         </header>
 
         <section className="mt-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-          <KpiCard label="Total Orders" value={data.kpis.orders} formatter={(value) => Math.round(value).toLocaleString("en-US")} tone="bg-cyan-300" />
-          <KpiCard label="Revenue (USD)" value={data.kpis.revenue} formatter={formatCurrency} tone="bg-emerald-400" />
-          <KpiCard label="Fulfillment Rate (%)" value={data.kpis.fulfillmentRate} formatter={(value) => `${value.toFixed(1)}%`} tone="bg-violet-400" />
-          <KpiCard label="Avg Delay (Days)" value={data.kpis.avgDelay} formatter={(value) => value.toFixed(1)} tone="bg-orange-400" />
+          <KpiCard label="Total Orders" value={data.kpis.orders} formatter={(value) => Math.round(value).toLocaleString("en-US")} tone="bg-cyan-300 shadow-cyan-300/30" trend="+8.4%" helper="vs last period" />
+          <KpiCard label="Revenue (USD)" value={data.kpis.revenue} formatter={formatCurrency} tone="bg-emerald-400 shadow-emerald-400/30" trend="+12.1%" helper="gross booked" />
+          <KpiCard label="Fulfillment Rate (%)" value={data.kpis.fulfillmentRate} formatter={(value) => `${value.toFixed(1)}%`} tone="bg-violet-400 shadow-violet-400/30" trend="+2.6 pts" helper="service level" />
+          <KpiCard label="Avg Delay (Days)" value={data.kpis.avgDelay} formatter={(value) => value.toFixed(1)} tone="bg-orange-400 shadow-orange-400/30" trend="-0.4 days" helper="lower is better" />
         </section>
 
         <section className="mt-6 grid gap-6 xl:grid-cols-3">
-          <ChartPanel title="Monthly Shipment Volume" className="xl:col-span-2">
+          <ChartPanel title="Monthly Shipment Volume" subtitle="Last 12 months" className="xl:col-span-2">
             <ResponsiveContainer width="100%" height="100%">
-              <AreaChart data={shipmentData} margin={{ top: 10, right: 18, left: 0, bottom: 0 }}>
+              <AreaChart data={shipmentData} margin={{ top: showDataLabels ? 28 : 10, right: 18, left: 0, bottom: 0 }}>
                 <defs>
                   <linearGradient id="shipmentGradient" x1="0" y1="0" x2="0" y2="1">
                     <stop offset="5%" stopColor="#22d3ee" stopOpacity={0.45} />
@@ -528,7 +541,7 @@ export default function SupplyChainKpiDashboard() {
             </ResponsiveContainer>
           </ChartPanel>
 
-          <ChartPanel title="Order Status Split">
+          <ChartPanel title="Order Status Split" subtitle="Current orders">
             <div className="flex h-full flex-col">
               <div className="min-h-0 flex-1">
                 <ResponsiveContainer width="100%" height="100%">
@@ -569,7 +582,7 @@ export default function SupplyChainKpiDashboard() {
         </section>
 
         <section className="mt-6">
-          <ChartPanel title="Top 5 Products by Units Shipped">
+          <ChartPanel title="Top 5 Products by Units Shipped" subtitle="Ranked by volume">
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={data.products} layout="vertical" margin={{ top: 4, right: 18, left: 30, bottom: 4 }}>
                 <CartesianGrid stroke="#1e293b" strokeDasharray="3 3" horizontal={false} />
@@ -587,10 +600,12 @@ export default function SupplyChainKpiDashboard() {
                   dataKey="units"
                   name="Units"
                   radius={[0, 6, 6, 0]}
-                  fill="#8b5cf6"
                   animationDuration={650}
                   animationEasing="ease-out"
                 >
+                  {data.products.map((entry, index) => (
+                    <Cell key={entry.name} fill={PRODUCT_COLORS[index % PRODUCT_COLORS.length]} />
+                  ))}
                   {showDataLabels && (
                     <LabelList
                       dataKey="units"
